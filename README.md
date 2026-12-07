@@ -1,6 +1,6 @@
 # Trabalho 2 — Planeamento de Trajetos (IA 90498)
 
-Elicarlos Dias Ferreira (114723) e Pedro Henrique Tavares Almeida (114915).
+Pedro Henrique Tavares Almeida (114915)e Elicarlos Dias Ferreira (114723).
 
 Planeador em grelha 2D com Dijkstra e A*, em 4 e 8 direções.
 
