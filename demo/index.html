@@ -1,0 +1,762 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planeamento de Trajetos: Como Funciona</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 4 4%27%3E%3Crect width=%274%27 height=%274%27 fill=%27%23fff%27/%3E%3Cpath d=%27M0 0h1v1H0zM2 0h1v1H2zM1 1h1v1H1zM3 1h1v1H3zM0 2h1v1H0zM2 2h1v1H2zM1 3h1v1H1zM3 3h1v1H3z%27 fill=%27%2313294B%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@600;700&family=JetBrains+Mono:wght@400;700&display=swap">
+<style>
+/* mesmo quadro da demo de SI: faixa azul-marinho, régua de passos, cartões; aqui a bandeira de xadrez da corrida. */
+:root {
+  --bg: #D9E0E8; --panel: #FFFFFF; --panel2: #EEF2F6; --ink: #0F1B2D; --muted: #4E5D70; --line: #BCC7D3;
+  --navy: #13294B; --on-c: #FFFFFF; --navy-ink: #FFFFFF; --navy-muted: #A9B8CF;
+  --accent: #E8590C; --accent-soft: #FDE8DB; --accent-ink: #FFFFFF;
+  --blue: #1F5FA8; --blue-soft: #E2ECF8; --teal: #1F7A55; --teal-soft: #DFF1E8; --violet: #6B3FA0; --violet-soft: #EDE5F7;
+  --warn: #B4540A; --warn-soft: #FDEEDF; --wall: #23324A; --terrain: #9C6200;
+  --code-bg: #0F1B2D; --code-fg: #DCE4EE; --code-dim: #7083A0; --code-run: #3D2410; --code-run-mark: #FF8A4C; --code-kw: #F5A3C7; --code-str: #A8DCB2; --code-ty: #8EC5F0;
+  --sans: "Barlow", "Segoe UI", system-ui, sans-serif;
+  --head: "Barlow Condensed", "Bahnschrift", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", Consolas, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0B111B; --panel: #141D2B; --panel2: #1A2536; --ink: #E4EAF2; --muted: #93A1B5; --line: #2A3850;
+  --navy: #1A3363; --on-c: #0B111B; --accent: #FF7A33; --accent-soft: #3A1F10; --accent-ink: #1A0B03;
+  --blue: #74ADEB; --blue-soft: #15283F; --teal: #63C99A; --teal-soft: #11301F; --violet: #B794E6; --violet-soft: #271C3A;
+  --warn: #F2A35B; --warn-soft: #3A2512; --wall: #000000; --terrain: #E5B04A; --code-bg: #070C14; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0B111B; --panel: #141D2B; --panel2: #1A2536; --ink: #E4EAF2; --muted: #93A1B5; --line: #2A3850;
+  --navy: #1A3363; --on-c: #0B111B; --accent: #FF7A33; --accent-soft: #3A1F10; --accent-ink: #1A0B03;
+  --blue: #74ADEB; --blue-soft: #15283F; --teal: #63C99A; --teal-soft: #11301F; --violet: #B794E6; --violet-soft: #271C3A;
+  --warn: #F2A35B; --warn-soft: #3A2512; --wall: #000000; --terrain: #E5B04A; --code-bg: #070C14; color-scheme: dark }
+
+* { box-sizing: border-box; font-variant-ligatures: none; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--sans); }
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+code, .codebox, .screen { font-family: var(--mono); }
+.app { max-width: 1520px; margin: 0 auto; padding: 0 16px 24px; display: grid; gap: 14px; }
+
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-inline: -16px; padding: 14px 16px; background: var(--navy); color: var(--navy-ink); border-bottom: 5px solid var(--accent); }
+.brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.logo { width: 44px; height: 44px; flex: none; border: 2px solid var(--navy-ink); }
+.top h1 { margin: 0; font: 700 26px/1.05 var(--head); text-transform: uppercase; letter-spacing: .02em; }
+.top p { margin: 4px 0 0; color: var(--navy-muted); font-size: 13.5px; }
+.top .tempo { font: 700 22px var(--head); color: var(--navy-muted); font-variant-numeric: tabular-nums; }
+
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); background: var(--panel); border: 1px solid var(--line); }
+.steps button { border: 0; border-right: 1px solid var(--line); border-top: 4px solid transparent; background: none; padding: 8px 12px 10px; text-align: left; font: 600 16px/1.2 var(--head); text-transform: uppercase; letter-spacing: .03em; color: var(--muted); display: grid; gap: 2px; }
+.steps button:last-child { border-right: 0; }
+.steps button i { font: 700 22px var(--head); font-style: normal; color: var(--line); }
+.steps button:hover { color: var(--ink); background: var(--panel2); }
+.steps button[aria-current="step"] { background: var(--navy); color: var(--navy-ink); border-top-color: var(--accent); }
+.steps button[aria-current="step"] i { color: var(--accent); }
+
+.situ { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.situ label { font: 700 14px var(--head); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
+.situ select { border: 2px solid var(--ink); background: var(--panel); padding: 4px 8px; font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--ink); font-family: var(--sans); }
+.situ input[type=range] { width: 120px; accent-color: var(--accent); }
+.situ output { font: 600 14px var(--mono); color: var(--ink); min-width: 2.5em; }
+.situ p { margin: 0; flex: 1 1 100%; }
+.tag { font: 700 13px var(--head); text-transform: uppercase; letter-spacing: .06em; color: var(--on-c); background: var(--tc, var(--blue)); padding: 3px 10px; }
+
+.grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.card { background: var(--panel); border: 1px solid var(--line); min-width: 0; }
+.card > h2 { margin: 0; padding: 7px 12px; font: 700 15px var(--head); text-transform: uppercase; letter-spacing: .06em; background: var(--panel2); border-bottom: 1px solid var(--line); display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.card > h2 span { font: 400 12.5px var(--sans); text-transform: none; letter-spacing: 0; color: var(--muted); }
+.right { display: grid; gap: 14px; min-width: 0; }
+
+.boards { display: grid; grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr)); gap: 10px; padding: 10px; }
+.board { min-width: 0; }
+.board h3 { margin: 0 0 4px; font: 700 15px var(--head); text-transform: uppercase; letter-spacing: .05em; color: var(--c); display: flex; justify-content: space-between; gap: 8px; }
+.board h3 span { font: 12px var(--mono); text-transform: none; letter-spacing: 0; color: var(--muted); }
+.board canvas { width: 100%; display: block; background: var(--panel2); image-rendering: pixelated; }
+.stats { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 0 14px; font: 12px var(--mono); color: var(--muted); margin-top: 4px; }
+.stats b { color: var(--ink); }
+.done { margin-top: 4px; padding: 4px 8px; background: var(--c); color: var(--on-c); font: 600 14px var(--head); letter-spacing: .03em; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 0 12px 10px; font-size: 12.5px; color: var(--muted); }
+.legend i { display: inline-block; width: 12px; height: 12px; vertical-align: -1px; margin-right: 5px; background: var(--c); }
+
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 12px; border-top: 1px solid var(--line); }
+.btn { border: 2px solid var(--ink); background: var(--panel); padding: 5px 14px; font: 600 15px var(--head); text-transform: uppercase; letter-spacing: .04em; }
+.btn:hover:not(:disabled) { background: var(--panel2); }
+.btn:disabled { opacity: .4; cursor: default; }
+.btn.go { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); min-width: 120px; }
+.controls select { border: 2px solid var(--line); background: var(--panel); padding: 5px 6px; margin-left: auto; }
+
+.figs { padding: 10px; display: grid; gap: 8px; }
+.ftabs, .ctabs { display: flex; flex-wrap: wrap; }
+.ftabs button, .ctabs button { border: 1px solid var(--line); margin: 0 -1px -1px 0; background: var(--panel); padding: 3px 9px; font: 12px var(--mono); }
+.ftabs button[aria-selected="true"], .ctabs button[aria-selected="true"] { background: var(--code-bg); border-color: var(--code-bg); color: var(--code-fg); }
+.figs figure { margin: 0; background: #fff; border: 1px solid var(--line); }
+.figs img { width: 100%; display: block; max-height: 62vh; object-fit: contain; }
+.figs figcaption { padding: 6px 10px; font-size: 13.5px; color: #4E5D70; background: #fff; border-top: 1px solid #BCC7D3; }
+.tbl { overflow: auto; max-height: 300px; margin: 0 10px 10px; border: 1px solid var(--line); }
+.tbl table { border-collapse: collapse; font: 12.5px var(--mono); width: 100%; }
+.tbl th, .tbl td { padding: 3px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+.tbl th { position: sticky; top: 0; background: var(--panel2); font: 700 13px var(--head); text-transform: uppercase; letter-spacing: .04em; text-align: right; }
+.tbl th:first-child, .tbl td:first-child { text-align: left; }
+.tbl tr.best td { background: var(--accent-soft); font-weight: 700; }
+
+.say { margin: 0; padding: 10px 12px 10px 30px; display: grid; gap: 6px; }
+.say li::marker { color: var(--accent); font-weight: 700; }
+.say b { color: var(--accent); }
+.cpath { padding: 6px 12px 4px; font: 12px var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+.ctabs { padding: 8px 10px 0; }
+.codebox { margin: 0 10px 10px; background: var(--code-bg); color: var(--code-fg); max-height: 330px; overflow: auto; }
+.codebox table { border-collapse: collapse; font: 12px/1.6 var(--mono); width: max-content; min-width: 100%; }
+.codebox td { white-space: pre; padding: 0 12px 0 0; }
+.codebox td.n { color: var(--code-dim); text-align: right; padding: 0 8px 0 10px; user-select: none; font-variant-numeric: tabular-nums; }
+.codebox tr.run { background: var(--code-run); box-shadow: inset 4px 0 0 var(--code-run-mark); }
+.codebox tr.run td.n { color: #fff; font-weight: 700; }
+.codebox tr.run td.n::after { content: " ▶"; color: var(--code-run-mark); }
+.kw { color: var(--code-kw); } .str { color: var(--code-str); } .com { color: var(--code-dim); font-style: italic; } .ty { color: var(--code-ty); }
+.screen { margin: 10px; background: var(--code-bg); color: var(--code-fg); padding: 8px 10px; font: 12px/1.55 var(--mono); max-height: 190px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.screen .ok { color: #9FD8AE; } .screen .p { color: #E9C27A; } .screen .w { color: var(--code-dim); }
+.screen:empty::before { content: "(ainda nada)"; color: var(--code-dim); }
+.limits { display: grid; gap: 8px; padding: 10px 12px; }
+.lim { padding: 6px 10px; border-left: 5px solid var(--warn); background: var(--warn-soft); }
+.lim b { font: 700 14px var(--head); text-transform: uppercase; letter-spacing: .05em; color: var(--warn); }
+.lim p { margin: 1px 0 0; }
+.err { padding: 10px; color: var(--warn); }
+.foot { color: var(--muted); font-size: 12.5px; margin: 0; }
+.foot kbd { font: 11px var(--mono); border: 1px solid var(--line); border-bottom-width: 2px; padding: 0 4px; background: var(--panel); }
+
+:root { --relva: #4C8B45; --asfalto: #5B6270; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --relva: #24472B; --asfalto: #3A404B; } }
+:root[data-theme="dark"] { --relva: #24472B; --asfalto: #3A404B; }
+#cvF1 { display: block; margin: 0 auto; }
+.grafico { display: block; }
+.desc { margin: 0; font-size: 16px; } .desc .ganho { color: var(--teal); font-weight: 700; } .desc .perda { color: var(--warn); font-weight: 700; }
+.quadro { display: grid; gap: 4px; padding: 0 10px 10px; }
+.linhaq { display: grid; grid-template-columns: 22px 12px 52px minmax(0, 1fr) 72px 60px 56px; align-items: center; gap: 8px; text-align: left; border: 1px solid var(--line); background: var(--panel); padding: 5px 10px; font: 15px var(--sans); }
+.linhaq b { font: 700 18px var(--head); color: var(--muted); } .linhaq i { width: 12px; height: 12px; background: var(--c); }
+.linhaq strong { font: 700 16px var(--head); text-transform: uppercase; color: var(--c, var(--ink)); }
+.linhaq em { font-style: normal; color: var(--muted); font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.linhaq span { font: 13px var(--mono); text-align: right; } .linhaq .estado { color: var(--teal); font-weight: 700; }
+.linhaq.off { opacity: .4; } .linhaq.resumo { grid-template-columns: 52px minmax(0, 1fr) 80px; background: var(--panel2); }
+/* modo apresentação (por omissão): só o visual e a mensagem; os detalhes ficam para as perguntas */
+body:not(.detalhes) .det { display: none; }
+body:not(.detalhes) .grid { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+body:not(.detalhes) .say { font-size: 19px; line-height: 1.4; gap: 14px; padding: 16px 18px 18px 38px; }
+.top .seg { display: inline-flex; gap: 12px; align-items: center; }
+.top .seg button { border: 2px solid var(--navy-ink); background: transparent; color: var(--navy-ink); padding: 6px 16px; font: 600 15px var(--head); text-transform: uppercase; letter-spacing: .05em; }
+.top .seg button[aria-pressed="true"] { background: var(--navy-ink); color: var(--navy); }
+@media (max-width: 1100px) { .grid, body:not(.detalhes) .grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 700px) { .boards { grid-template-columns: minmax(0, 1fr); } .top h1 { font-size: 21px; } .top .tempo { display: none; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 4 4" role="img" aria-label="Bandeira de xadrez"><rect width="4" height="4" fill="#fff"/><path d="M0 0h1v1H0zM2 0h1v1H2zM1 1h1v1H1zM3 1h1v1H3zM0 2h1v1H0zM2 2h1v1H2zM1 3h1v1H1zM3 3h1v1H3z" fill="#13294B"/></svg>
+      <div>
+        <h1>Planeamento de trajetos: como funciona</h1>
+        <p>Trabalho 2 · Inteligência Artificial (UC 90498) 2026-27 · Elicarlos Dias Ferreira (114723) e Pedro Henrique Tavares Almeida (114915)</p>
+      </div>
+    </div>
+    <div class="seg">
+      <button type="button" id="bDet" aria-pressed="false" title="Código, ecrã, tabelas e limitações (tecla D)">Detalhes</button>
+      <span class="tempo" id="relogio" title="Tempo desde que a página abriu (clique para recomeçar)">00:00</span>
+    </div>
+  </div>
+
+  <nav class="steps" id="steps" aria-label="Passos"></nav>
+  <div class="situ" id="situ"></div>
+
+  <div class="grid">
+    <section class="card" id="palco"></section>
+    <div class="right">
+      <section class="card"><h2 id="titulo">Mensagem</h2><ul class="say" id="say"></ul></section>
+      <section class="card det">
+        <h2>Código real <span>linha marcada ▶ = o que está a correr</span></h2>
+        <div class="ctabs" id="ctabs" role="tablist"></div>
+        <div class="cpath" id="cpath"></div>
+        <div class="codebox" id="codebox"></div>
+      </section>
+      <section class="card det"><h2 id="screenTitle">Ecrã</h2><div class="screen" id="screen"></div></section>
+      <section class="card det"><h2>Limitações</h2><div class="limits" id="limits"></div></section>
+    </div>
+  </div>
+  <p class="foot det">Teclas: <kbd>←</kbd> <kbd>→</kbd> passo anterior/seguinte · <kbd>espaço</kbd> correr/parar · <kbd>S</kbd> uma expansão · <kbd>R</kbd> recomeçar. A pesquisa na grelha corre no browser e repete <code>planeador.pesquisar</code> linha a linha; o código, os cenários, as figuras e as tabelas são lidos dos ficheiros do trabalho. Abrir com <code>python -m http.server</code> na pasta do trabalho e ir a <code>http://localhost:8000/demo/</code>.</p>
+</div>
+
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const num = (x, d = 2) => Number(x).toLocaleString("pt-PT", { minimumFractionDigits: d, maximumFractionDigits: d });
+const cache = {};
+const ler = (f) => (cache[f] ||= fetch("../" + f).then((r) => { if (!r.ok) throw new Error(f); return r.text(); }));
+
+// ================= a grelha (igual a planeador.carregar_cenario e vizinhos) =================
+async function cenario(nome) {
+  const linhas = (await ler(`cenarios/${nome}.txt`)).replace(/\r/g, "").split("\n").map((l) => l.trim()).filter(Boolean);
+  const custos = [], marcas = {};
+  linhas.forEach((linha, l) => { custos.push([...linha].map((s, c) => {
+    if (s === "#") return null;
+    if ("SG".includes(s)) marcas[s] = [l, c];
+    return ".SG".includes(s) ? 1 : +s;
+  })); });
+  return { nome, custos, S: marcas.S, G: marcas.G, L: custos.length, C: custos[0].length };
+}
+const ORTO = [[-1, 0], [1, 0], [0, -1], [0, 1]], DIAG = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+function* vizinhos(cen, [l, c], dir) {
+  const livre = (a, b) => a >= 0 && a < cen.L && b >= 0 && b < cen.C && cen.custos[a][b] !== null;
+  for (const [dl, dc] of ORTO) if (livre(l + dl, c + dc)) yield [[l + dl, c + dc], cen.custos[l + dl][c + dc]];
+  if (dir === 8) for (const [dl, dc] of DIAG)
+    if (livre(l + dl, c + dc) && livre(l + dl, c) && livre(l, c + dc)) yield [[l + dl, c + dc], cen.custos[l + dl][c + dc] * Math.SQRT2];
+}
+const H = {
+  zero: () => 0,
+  manhattan: (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]),
+  euclidiana: (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]),
+  chebyshev: (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])),
+};
+const NOME_H = { zero: "Dijkstra (h = 0)", manhattan: "Manhattan", euclidiana: "Euclidiana", chebyshev: "Chebyshev" };
+
+// fila de prioridade com tuplos comparados por ordem, como o heapq
+function menor(a, b) { for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] < b[i]; return false; }
+class Heap {
+  constructor() { this.a = []; }
+  get size() { return this.a.length; }
+  push(x) { const a = this.a; a.push(x); let i = a.length - 1;
+    while (i > 0) { const p = (i - 1) >> 1; if (!menor(a[i], a[p])) break; [a[i], a[p]] = [a[p], a[i]]; i = p; } }
+  pop() { const a = this.a, top = a[0], last = a.pop();
+    if (a.length) { a[0] = last; let i = 0;
+      for (;;) { const l = 2 * i + 1, r = l + 1; let m = i;
+        if (l < a.length && menor(a[l], a[m])) m = l; if (r < a.length && menor(a[r], a[m])) m = r;
+        if (m === i) break; [a[i], a[m]] = [a[m], a[i]]; i = m; } }
+    return top; }
+}
+
+// O A* de planeador.pesquisar: cada next() é uma expansão (ou o fim).
+function* pesquisar(cen, dir, h, w, st) {
+  const k = ([l, c]) => l * cen.C + c, hG = (n) => H[h](n, cen.G);
+  let ordem = 0;
+  st.g = new Map([[k(cen.S), 0]]); st.pai = new Map([[k(cen.S), null]]); st.explorados = new Set(); st.expandidos = 0;
+  const fronteira = new Heap();
+  fronteira.push([w * hG(cen.S), 0, ordem++, 0, cen.S]);
+  while (fronteira.size) {
+    const [f, , , gAtual, atual] = fronteira.pop();
+    if (gAtual > st.g.get(k(atual))) continue; // entrada obsoleta
+    st.expandidos++; st.explorados.add(k(atual)); st.atual = atual;
+    if (atual[0] === cen.G[0] && atual[1] === cen.G[1]) {
+      st.caminho = []; for (let n = k(atual); n !== null; n = st.pai.get(n)) st.caminho.push(n);
+      st.custo = gAtual; st.fim = true;
+      yield { tipo: "fim", atual, g: gAtual, f }; return;
+    }
+    let novos = 0;
+    for (const [viz, custo] of vizinhos(cen, atual, dir)) {
+      const novoG = gAtual + custo;
+      if (novoG < (st.g.has(k(viz)) ? st.g.get(k(viz)) : Infinity)) {
+        st.g.set(k(viz), novoG); st.pai.set(k(viz), k(atual)); novos++;
+        fronteira.push([novoG + w * hG(viz), -novoG, ordem++, novoG, viz]);
+      }
+    }
+    yield { tipo: "expande", atual, g: gAtual, f, novos };
+  }
+  st.fim = true; st.custo = Infinity;
+  yield { tipo: "sem caminho" };
+}
+
+// ================= os passos =================
+const F = (f, legenda) => ({ f, legenda });
+const STEPS = [
+  { id: "astar", nome: "O planeador", tipo: "grelha", cen: "aberto", algos: [{ h: "zero", w: 1, cor: "--blue" }, { h: "sel", w: 1, cor: "--teal" }],
+    texto: "Os dois correm ao mesmo tempo. Experimente outra heurística ou outro cenário.",
+    dizer: ["Procuramos o caminho de <b>menor custo</b>. O Dijkstra expande em círculos de custo, sem saber onde está o objetivo.", "O A* soma h, uma estimativa do que falta: com h <b>admissível</b> dá o mesmo custo e expande muito menos.", "É este A* que, a seguir, vai conduzir um F1."],
+    codigo: [["pesquisar", "planeador.py", "pesquisar"], ["heurísticas", "planeador.py", "zero", null, "astar"], ["vizinhos", "planeador.py", "vizinhos"]],
+    limites: [["Heurística ignora o mapa", "h não vê paredes nem terreno caro: em labirintos e terrenos o ganho cai."], ["Desempate", "Em f iguais sai o de maior g; com FIFO o espaço aberto expande 12 854 nós em vez de 507."]] },
+  { id: "resultados", nome: "Na grelha", tipo: "figuras",
+    figuras: [F("figuras/expandidos.png", "Nós expandidos pelo Dijkstra e pelo A* com cada heurística, nos 8 cenários."), F("figuras/escala.png", "Escalabilidade em espaço aberto até 400×400."), F("figuras/pesos.png", "Weighted A*: custo e nós expandidos em função de w.")],
+    tabela: { f: "resultados/comparacao.csv", cols: ["cenário", "direções", "algoritmo", "custo", "expandidos", "expandidos_%", "ótimo"] },
+    dizer: ["Validado com o Anexo A: os custos ótimos batem certo.", "No espaço aberto a Manhattan expande só <b>3,7%</b> dos nós do Dijkstra; no Monza (S e G lado a lado) quase não ganha.", "Com peso w > 1 troca-se o ótimo por menos esforço."],
+    codigo: [["pesquisar", "planeador.py", "pesquisar", "heapq.heappop(fronteira)"]],
+    limites: [["Tempos de uma máquina", "Os tempos dependem do PC; os nós expandidos não."]] },
+  { id: "corrida", nome: "A corrida", tipo: "corrida",
+    texto: "Repetição: a tua volta e a volta final de cada AI, ao mesmo tempo, com o mesmo carro.",
+    dizer: ["Conduzi uma volta em Spielberg (<code>pilotar.py</code>); quatro AIs tentam fazer melhor, <b>todas com o mesmo A*</b> e o mesmo carro.", "A diferença está no que cada uma sabe: a tua volta, a volta de outra AI, ou nada.", "Clique num carro na tabela para o esconder."],
+    codigo: [["perfil", "f1.py", "perfil"], ["linha_da_volta", "f1.py", "linha_da_volta"]],
+    limites: [["Carro aproximado", "Aderência, aceleração e travagem são um modelo do grupo, não um F1 real."]] },
+  { id: "grafo", nome: "O grafo", tipo: "figuras",
+    figuras: [F("figuras/f1_grafo.png", "Uma curva de Spielberg: 9 posições laterais por estação, de 5 em 5 m; a azul o caminho escolhido pelo A*.")],
+    dizer: ["O <b>mesmo</b> <code>pesquisar</code> da grelha: muda só o grafo.", "Nó = (estação, posição anterior, posição atual): a <b>curvatura</b> precisa de três pontos.", "Custo d/v + 80·d·κ²; h = distância mínima que falta ÷ velocidade máxima, admissível e consistente."],
+    codigo: [["tracar", "f1.py", "tracar", "yield (i + 1, b, c), d / v + rigidez * d * kappa ** 2"]],
+    limites: [["Sem travagens no custo", "O A* não vê travagens; cada etapa é confirmada com o tempo real da volta."]] },
+  { id: "melhoria", nome: "Como melhoram", tipo: "melhoria",
+    texto: "Cada etapa é uma pesquisa A*. Escolha a AI e avance etapa a etapa.",
+    dizer: ["<b>AI</b>: parte da tua volta e procura em corredores cada vez mais estreitos (±8 m até ±0,5 m).", "<b>AI 3</b>: não conhece a pista; na 1.ª volta só vê 150 m à frente, depois aprende com as travagens.", "<b>AI 2</b> parte da AI e tenta bater a AI 3; <b>AI 4</b> pode ir pela relva, mas só se compensar (nunca compensa)."],
+    codigo: [["melhorar", "f1.py", "melhorar"], ["explorar", "f1.py", "explorar"], ["competir", "f1.py", "competir"], ["aprender", "f1.py", "aprender"]],
+    limites: [["Ótimo local", "Cada procura só olha para um corredor à volta da rota anterior."]] },
+  { id: "perdas", nome: "Onde perdi", tipo: "perdas",
+    texto: "A tua volta contra a volta final de uma AI: a verde ganhas tempo, a vermelho perdes.",
+    dizer: ["Comparando estação a estação, vê-se <b>onde</b> se perde tempo, não só quanto.", "As curvas com mais perda são onde treinar; um corte pela relva aparece sem cor."],
+    codigo: [["analisar", "f1.py", "analisar"], ["curvas", "f1.py", "curvas"]],
+    limites: [["Uma volta", "É uma comparação de uma volta; o notebook faz o mesmo para todas as voltas gravadas."]] },
+  { id: "analise", nome: "Análise", tipo: "figuras",
+    figuras: [F("figuras/f1_partidas.png", "Tempo final de cada AI para cada volta de partida."), F("figuras/f1_dependencia.png", "O tempo final da AI conforme a volta de partida."), F("figuras/f1_aprendizagem.png", "O condutor ao longo das voltas gravadas."), F("figuras/f1_perdas.png", "Tempo perdido para a AI 3 em cada curva, em cada volta."), F("figuras/f1_congruencia.png", "Variação lateral das rotas finais entre partidas, por curva.")],
+    tabela: { f: "resultados/f1_partidas.csv", cols: ["volta", "condutor (s)", "AI (s)", "AI 2 (s)", "AI 3 (s)", "AI 4 (s)", "AI 2 bate a AI 3", "estratégia da AI 2"] },
+    dizer: ["Com todas as voltas gravadas: a AI acaba em tempos diferentes conforme a volta de partida, porque a procura é <b>local</b>.", "A AI 2 bate a AI 3 só em parte das voltas: conhecer a pista não chega.", "O meu recorde desceu de 33,7 para 26,9 s ao longo das voltas."],
+    codigo: [["competir", "f1.py", "competir", "nome, lista = min(tentativas"]],
+    limites: [["Um condutor", "As voltas são de um só condutor; as correlações são indicativas."]] },
+  { id: "critica", nome: "Conclusões", tipo: "figuras",
+    figuras: [F("figuras/f1_pesos.png", "Weighted A* no grafo do traçado: w > 1 expande mais."), F("figuras/f1_etapas.png", "Etapas das AIs nos dois circuitos.")],
+    tabela: { f: "resultados/f1_astar.csv", cols: ["circuito", "custo do A*", "corredor (m)", "expandidos A*", "expandidos Dijkstra", "expandidos %"] },
+    dizer: ["O A* compensa quando h aponta na direção certa; no traçado do F1 quase não poupa nós, porque todos os caminhos passam por todas as estações.", "Lá, w > 1 até expande <b>mais</b>: h deixa de ser consistente.", "Limites: modelo do carro aproximado e ótimo só local."],
+    codigo: [["pesquisar", "planeador.py", "pesquisar", "if g_atual > g[atual]:"]],
+    limites: [["Monza em grelha", "É um esquema, sem velocidade nem dinâmica."], ["Ótimo global", "O traçado final não é o ótimo global da pista."]] },
+];
+
+// ================= estado =================
+let S = 0, timer = null, cen = null, runs = [], fig = 0, tab = 0;
+const cfg = { cen: null, dir: 4, h: "manhattan", w: 2, vel: "25", volta: null, ai: "AI 3", contra: "AI 3", velF1: "1" };
+try { Object.assign(cfg, JSON.parse(localStorage.getItem("t2-ui") || "{}")); } catch (e) {}
+const guardar = () => { try { localStorage.setItem("t2-ui", JSON.stringify({ dir: cfg.dir, h: cfg.h, w: cfg.w, vel: cfg.vel })); } catch (e) {} };
+const cor = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+async function csv(f) {
+  const linhas = (await ler(f)).replace(/\r/g, "").split("\n").filter(Boolean).map((l) => {
+    const o = []; let cur = "", q = false;
+    for (const ch of l) { if (ch === '"') q = !q; else if (ch === "," && !q) { o.push(cur); cur = ""; } else cur += ch; }
+    return [...o, cur]; });
+  return linhas.slice(1).map((r) => Object.fromEntries(linhas[0].map((h, i) => [h, r[i]])));
+}
+
+// ================= código =================
+function excerto(linhas, nome, ate) { // a função `nome`, ou de `nome` até antes de `def ate(`
+  const i = linhas.findIndex((l) => l.startsWith(`def ${nome}(`)); if (i < 0) return null;
+  let b = i + 1; while (b < linhas.length && (ate ? !linhas[b].startsWith(`def ${ate}(`) : linhas[b] === "" || /^\s/.test(linhas[b]))) b++;
+  while (linhas[b - 1] === "") b--;
+  return { inicio: i + 1, linhas: linhas.slice(i, b) };
+}
+function hlPy(line) {
+  const re = /(#.*$)|("""|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|f"(?:\\.|[^"\\])*")|\b(def|return|yield|for|in|if|elif|else|while|not|and|or|is|None|True|False|lambda|continue|break|with|as|import|from|raise)\b|\b([A-Z][A-Za-z0-9_]*)\b/g;
+  let o = "", last = 0, m;
+  while ((m = re.exec(line))) { o += esc(line.slice(last, m.index)) + `<span class="${m[1] ? "com" : m[2] ? "str" : m[3] ? "kw" : "ty"}">${esc(m[0])}</span>`; last = m.index + m[0].length; }
+  return o + esc(line.slice(last));
+}
+async function mostrarCodigo(i, marca) {
+  const st = STEPS[S]; tab = i;
+  $("#ctabs").innerHTML = st.codigo.map((c, j) => `<button role="tab" type="button" data-i="${j}" aria-selected="${j === i}">${esc(c[0])}</button>`).join("");
+  $("#ctabs").querySelectorAll("button").forEach((b) => b.onclick = () => mostrarCodigo(+b.dataset.i));
+  const [, ficheiro, funcao, fixa, ate] = st.codigo[i]; marca = marca || fixa;
+  try {
+    const ex = excerto((await ler(ficheiro)).replace(/\r/g, "").split("\n"), funcao, ate);
+    if (!ex) { $("#codebox").innerHTML = `<p class="err">Não encontrei ${esc(funcao)} em ${esc(ficheiro)}.</p>`; return; }
+    $("#cpath").textContent = `${ficheiro}:${ex.inicio}–${ex.inicio + ex.linhas.length - 1}`;
+    $("#codebox").innerHTML = `<table>${ex.linhas.map((l, j) => `<tr class="${marca && l.includes(marca) ? "run" : ""}"><td class="n">${ex.inicio + j}</td><td>${hlPy(l)}</td></tr>`).join("")}</table>`;
+    const r = $("#codebox tr.run"); if (r) $("#codebox").scrollTop = r.offsetTop - 80;
+  } catch (e) { semServidor($("#codebox")); }
+}
+const semServidor = (el) => { el.innerHTML = `<p class="err">Não consegui ler os ficheiros do trabalho. Abra pelo servidor local: <code>python -m http.server</code> na pasta do trabalho e <code>http://localhost:8000/demo/</code>.</p>`; };
+const MARCAS = { inicio: "fronteira = [(w * h(inicio)", expande: "for vizinho, custo in sucessores(atual):", fim: "return Resultado(caminho[::-1]", "sem caminho": "return Resultado(None" };
+
+// ================= desenho =================
+function cabecalho() {
+  $("#steps").innerHTML = STEPS.map((s, i) => `<button type="button" data-i="${i}" ${i === S ? 'aria-current="step"' : ""}><i>${i + 1}</i>${esc(s.nome)}</button>`).join("");
+  $("#steps").querySelectorAll("button").forEach((b) => b.onclick = () => irPara(+b.dataset.i));
+  const st = STEPS[S];
+  $("#titulo").textContent = st.nome;
+  $("#say").innerHTML = st.dizer.map((d) => `<li>${d}</li>`).join("");
+  $("#limits").innerHTML = st.limites.map(([t, p]) => `<div class="lim"><b>${esc(t)}</b><p>${esc(p)}</p></div>`).join("");
+  let h = "";
+  if (st.tipo === "grelha") {
+    const op = (v, t, a) => `<option value="${v}" ${String(v) === String(a) ? "selected" : ""}>${t}</option>`;
+    h += `<label>Cenário <select id="sCen">${["A", "B", "C", "aberto", "labirinto", "terrenos", "pista", "monza"].map((c) => op(c, c, cfg.cen)).join("")}</select></label>`;
+    h += `<label>Direções <select id="sDir">${op(4, "4", cfg.dir)}${op(8, "8", cfg.dir)}</select></label>`;
+    if (st.algos.some((a) => a.h === "sel")) h += `<label>Heurística <select id="sH">${["manhattan", "euclidiana", "chebyshev"].map((x) => op(x, NOME_H[x], cfg.h)).join("")}</select></label>`;
+    if (st.algos.some((a) => a.w === "sel")) h += `<label>Peso w <input id="sW" type="range" min="1" max="10" step="0.5" value="${cfg.w}"><output id="oW">${cfg.w}</output></label>`;
+  }
+  $("#situ").innerHTML = h + `<p>${st.texto || ""}</p>`;
+  if (st.tipo === "grelha") {
+    $("#sCen").onchange = (e) => { cfg.cen = e.target.value; iniciarGrelha(); };
+    $("#sDir").onchange = (e) => { cfg.dir = +e.target.value; guardar(); iniciarGrelha(); };
+    if ($("#sH")) $("#sH").onchange = (e) => { cfg.h = e.target.value; guardar(); iniciarGrelha(); };
+    if ($("#sW")) $("#sW").oninput = (e) => { cfg.w = +e.target.value; $("#oW").textContent = cfg.w; guardar(); iniciarGrelha(); };
+  }
+}
+
+async function iniciarGrelha() {
+  parar();
+  const st = STEPS[S];
+  try { cen = await cenario(cfg.cen); } catch (e) { semServidor($("#palco")); return; }
+  runs = st.algos.map((a) => { const h = a.h === "sel" ? cfg.h : a.h, w = a.w === "sel" ? cfg.w : a.w, s = { h, w, cor: a.cor };
+    s.nome = h === "zero" ? "Dijkstra" : `A* ${NOME_H[h]}${w !== 1 ? `, w = ${w}` : ""}`; s.it = pesquisar(cen, cfg.dir, h, w, s); return s; });
+  runs.forEach((r) => { r.g = new Map(); r.explorados = new Set(); r.expandidos = 0; });
+  const vazio = !runs.length;
+  $("#palco").innerHTML = `<h2>${vazio ? "Cenário" : "Pesquisa passo a passo"} <span>${esc(cen.nome)} · ${cen.L}×${cen.C} · ${cfg.dir} direções</span></h2>
+    <div class="boards" style="--n:${Math.max(1, runs.length)}">${(vazio ? [{ nome: "Grelha", cor: "--ink" }] : runs).map((r, i) => `
+      <div class="board" style="--c:var(${r.cor})"><h3>${esc(r.nome)}<span id="pc${i}"></span></h3><canvas id="cv${i}"></canvas>
+      ${vazio ? "" : `<div class="stats" id="st${i}"></div><div id="dn${i}"></div>`}</div>`).join("")}</div>
+    <div class="legend">${[["--wall", "parede"], ["--terrain", "terreno caro (mais escuro = mais caro)"], ["--blue", "expandido"], ["--teal", "fronteira"], ["--accent", "caminho / nó atual"]].map(([c, t]) => `<span style="--c:var(${c})"><i></i>${t}</span>`).join("")}</div>
+    ${vazio ? "" : `<div class="controls">
+      <button class="btn" type="button" id="bR">Recomeçar</button>
+      <button class="btn" type="button" id="bS">Uma expansão</button>
+      <button class="btn go" type="button" id="bP">Correr</button>
+      <button class="btn" type="button" id="bF">Até ao fim</button>
+      <select id="sVel" aria-label="Velocidade">${[["1", "1 expansão por passo"], ["5", "5 por passo"], ["25", "25 por passo"], ["100", "100 por passo"]].map(([v, t]) => `<option value="${v}" ${v === cfg.vel ? "selected" : ""}>${t}</option>`).join("")}</select>
+    </div>`}`;
+  if (!vazio) {
+    $("#bR").onclick = iniciarGrelha; $("#bS").onclick = () => avancar(1); $("#bP").onclick = alternar;
+    $("#bF").onclick = () => { parar(); avancar(1e7); }; $("#sVel").onchange = (e) => { cfg.vel = e.target.value; guardar(); };
+  } else $("#cv0").onclick = clicar;
+  $("#screenTitle").innerHTML = vazio ? "Célula <span>clique na grelha</span>" : "Ecrã <span>o que a pesquisa faz</span>";
+  $("#screen").innerHTML = "";
+  mostrarCodigo(0, vazio ? null : MARCAS.inicio);
+  desenhar();
+}
+
+function desenhar() {
+  const n = Math.max(1, runs.length);
+  for (let i = 0; i < n; i++) {
+    const cv = $("#cv" + i); if (!cv) return;
+    const r = runs[i], larg = cv.parentElement.clientWidth || 400, t = Math.max(2, Math.min(40, Math.floor(larg / cen.C)));
+    cv.width = t * cen.C; cv.height = t * cen.L; cv.style.aspectRatio = `${cen.C} / ${cen.L}`;
+    const x = cv.getContext("2d"), C = { wall: cor("--wall"), ter: cor("--terrain"), bg: cor("--panel"), blue: cor("--blue"), teal: cor("--teal"), acc: cor("--accent"), ink: cor("--ink") };
+    x.fillStyle = C.bg; x.fillRect(0, 0, cv.width, cv.height);
+    for (let l = 0; l < cen.L; l++) for (let c = 0; c < cen.C; c++) {
+      const v = cen.custos[l][c];
+      if (v === null) { x.fillStyle = C.wall; x.fillRect(c * t, l * t, t, t); }
+      else if (v > 1) { x.globalAlpha = 0.12 + 0.6 * (v - 1) / 8; x.fillStyle = C.ter; x.fillRect(c * t, l * t, t, t); x.globalAlpha = 1; }
+    }
+    if (r) {
+      x.globalAlpha = 0.45; x.fillStyle = C.blue;
+      for (const k of r.explorados) x.fillRect((k % cen.C) * t, Math.floor(k / cen.C) * t, t, t);
+      x.fillStyle = C.teal; x.globalAlpha = 0.6;
+      for (const k of r.g.keys()) if (!r.explorados.has(k)) x.fillRect((k % cen.C) * t, Math.floor(k / cen.C) * t, t, t);
+      x.globalAlpha = 1;
+      if (r.caminho) { x.strokeStyle = C.acc; x.lineWidth = Math.max(2, t / 3); x.lineJoin = "round"; x.beginPath();
+        r.caminho.forEach((k, j) => { const px = (k % cen.C + 0.5) * t, py = (Math.floor(k / cen.C) + 0.5) * t; j ? x.lineTo(px, py) : x.moveTo(px, py); }); x.stroke(); }
+      else if (r.atual) { x.fillStyle = C.acc; x.fillRect(r.atual[1] * t, r.atual[0] * t, t, t); }
+    }
+    x.strokeStyle = C.bg; x.lineWidth = 0.5;
+    if (t >= 10) for (let l = 0; l <= cen.L; l++) { x.beginPath(); x.moveTo(0, l * t); x.lineTo(cv.width, l * t); x.stroke(); }
+    if (t >= 10) for (let c = 0; c <= cen.C; c++) { x.beginPath(); x.moveTo(c * t, 0); x.lineTo(c * t, cv.height); x.stroke(); }
+    if (r && r.vizinhos) { x.strokeStyle = C.acc; x.lineWidth = 2; for (const [[l, c]] of r.vizinhos) x.strokeRect(c * t + 1, l * t + 1, t - 2, t - 2); }
+    x.font = `700 ${Math.max(8, t * 0.7)}px Barlow Condensed, sans-serif`; x.textAlign = "center"; x.textBaseline = "middle";
+    for (const [s, [l, c]] of [["S", cen.S], ["G", cen.G]]) {
+      x.fillStyle = C.ink; x.fillRect(c * t, l * t, t, t);
+      if (t >= 8) { x.fillStyle = C.bg; x.fillText(s, (c + 0.5) * t, (l + 0.5) * t + 1); }
+    }
+    if (r && r.it) estatisticas(i, r);
+  }
+}
+function estatisticas(i, r) {
+  const fr = r.g.size - r.explorados.size, base = runs[0];
+  $("#st" + i).innerHTML = `<span>expandidos <b>${r.expandidos}</b></span><span>fronteira <b>${fr}</b></span><span>${r.fim ? `custo <b>${Number.isFinite(r.custo) ? num(r.custo, r.custo % 1 ? 2 : 0) : "∞"}</b>` : ""}</span>`;
+  $("#pc" + i).textContent = i && base.expandidos ? `${num(100 * r.expandidos / base.expandidos, 1)}% de ${base.nome}` : "";
+  $("#dn" + i).innerHTML = r.fim ? `<div class="done">${r.caminho ? `Encontrou G: custo ${num(r.custo, r.custo % 1 ? 2 : 0)}, ${r.caminho.length - 1} movimentos` : "Sem caminho"}${i && base.fim && r.custo > base.custo + 1e-9 ? ` · ${num(100 * r.custo / base.custo - 100, 1)}% acima do ótimo` : ""}</div>` : "";
+}
+
+function avancar(k) {
+  let ultimo = null;
+  for (let s = 0; s < k; s++) {
+    let algum = false;
+    for (const r of runs) if (!r.fim) { const e = r.it.next().value; if (e) { algum = true; ultimo = e; registar(r, e, k === 1); } }
+    if (!algum) break;
+  }
+  if (runs.every((r) => r.fim)) { parar(); runs.forEach((r) => escrever(`<span class="ok">${esc(r.nome)}: ${r.caminho ? `custo ${num(r.custo, r.custo % 1 ? 2 : 0)}` : "sem caminho"}, ${r.expandidos} nós expandidos</span>`)); $("#bP").disabled = $("#bS").disabled = $("#bF").disabled = true; }
+  if (ultimo) mostrarCodigo(tab, MARCAS[ultimo.tipo]);
+  desenhar();
+}
+function registar(r, e, detalhe) {
+  if (!detalhe && e.tipo === "expande") return;
+  const [l, c] = e.atual || [];
+  if (e.tipo === "expande") escrever(`<span class="w">${esc(r.nome.padEnd(18))}</span> expande (${l},${c})  g=${num(e.g, e.g % 1 ? 2 : 0)}  f=${num(e.f, 2)}  <span class="p">+${e.novos} na fronteira</span>`);
+}
+function escrever(h) { const s = $("#screen"); s.insertAdjacentHTML("beforeend", h + "\n"); s.scrollTop = s.scrollHeight; }
+function alternar() {
+  if (timer || raf) return parar();
+  const tipo = STEPS[S].tipo;
+  if (tipo === "grelha") return correr();
+  if (tipo === "corrida") { if (rep.T >= rep.fim) rep.T = 0; rep.ultimo = null; raf = requestAnimationFrame(animarCorrida); }
+  else if (tipo === "melhoria") { timer = setInterval(() => { etapa = Math.min(volta().ais[cfg.ai].length - 1, etapa + 1); quadroMelhoria(); }, 1400); }
+  else return;
+  $("#bP").textContent = "Parar";
+}
+function correr() { if (!runs.length || runs.every((r) => r.fim)) return; $("#bP").textContent = "Parar"; timer = setInterval(() => avancar(+cfg.vel), 60); }
+function parar() { clearInterval(timer); timer = null; cancelAnimationFrame(raf); raf = null; const b = $("#bP"); if (b) b.textContent = "Correr"; }
+
+function clicar(ev) {
+  const cv = ev.currentTarget, rect = cv.getBoundingClientRect();
+  const c = Math.floor((ev.clientX - rect.left) / rect.width * cen.C), l = Math.floor((ev.clientY - rect.top) / rect.height * cen.L);
+  const v = cen.custos[l] && cen.custos[l][c]; if (v === undefined) return;
+  if (v === null) { $("#screen").textContent = `(${l},${c}) parede: não se entra`; runs = []; desenhar(); return; }
+  const viz = [...vizinhos(cen, [l, c], cfg.dir)];
+  runs = [{ vizinhos: viz, g: new Map(), explorados: new Set(), atual: [l, c] }];
+  $("#screen").innerHTML = `(${l},${c}) custo ${v}\n` + viz.map(([[a, b], k]) => `  → (${a},${b}) custa ${num(k, k % 1 ? 3 : 0)}${k % 1 ? "  (diagonal: destino × √2)" : ""}`).join("\n");
+  mostrarCodigo(1, cfg.dir === 8 ? "* SQRT2" : "for dl, dc in ORTOGONAIS");
+  desenhar(); runs = [];
+}
+
+async function iniciarFiguras() {
+  parar();
+  const st = STEPS[S]; fig = Math.min(fig, st.figuras.length - 1);
+  $("#palco").innerHTML = `<h2>Figuras e tabelas <span>lidas de figuras/ e resultados/</span></h2>
+    <div class="figs"><div class="ftabs" role="tablist">${st.figuras.map((f, i) => `<button type="button" role="tab" data-i="${i}" aria-selected="${i === fig}">${esc(f.f.split("/")[1])}</button>`).join("")}</div>
+    <figure><a href="../${st.figuras[fig].f}" target="_blank" rel="noopener"><img src="../${st.figuras[fig].f}" alt="${esc(st.figuras[fig].legenda)}" onerror="this.closest('figure').innerHTML='<p class=err>Figura ainda não gerada: correr o notebook.</p>'"></a><figcaption>${esc(st.figuras[fig].legenda)}</figcaption></figure></div>
+    ${st.tabela ? `<div class="tbl det" id="tbl"></div>` : ""}`;
+  $("#palco").querySelectorAll(".ftabs button").forEach((b) => b.onclick = () => { fig = +b.dataset.i; iniciarFiguras(); });
+  $("#screenTitle").innerHTML = "Números <span>calculados das tabelas do notebook</span>";
+  $("#screen").innerHTML = "";
+  mostrarCodigo(0);
+  if (st.tabela) try {
+    const t = await csv(st.tabela.f), cols = (st.tabela.cols || Object.keys(t[0])).filter((c) => t[0] && c in t[0]);
+    const fmt = (v) => v === "True" ? "sim" : v === "False" ? "não" : v !== "" && !isNaN(v) ? (Number.isInteger(+v) ? v : num(v)) : esc(v);
+    $("#tbl").innerHTML = `<table><thead><tr>${cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${t.map((r) => `<tr>${cols.map((c) => `<td>${fmt(r[c])}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  } catch (e) { $("#tbl").innerHTML = `<p class="err">Tabela ${esc(st.tabela.f)} ainda não existe: correr o notebook.</p>`; }
+  if (st.resumo) try { $("#screen").textContent = (await st.resumo()).join("\n"); } catch (e) { $("#screen").textContent = "(sem dados: correr o notebook)"; }
+}
+
+// ================= F1: pista, repetição, etapas e perdas (dados de demo/f1.json, feito por demo/exportar.py) =================
+const QUEM = ["Tu", "AI", "AI 2", "AI 3", "AI 4"];
+const COR_F1 = { "Tu": "#E8590C", "AI": "#1d4ed8", "AI 2": "#7c3aed", "AI 3": "#0d9488", "AI 4": "#ca8a04" };
+const SOBRE = { "Tu": "a volta conduzida", "AI": "parte da tua volta", "AI 2": "parte da AI, quer bater a AI 3", "AI 3": "não conhece a pista", "AI 4": "como a AI, pode ir pela relva" };
+let f1 = null, raf = null, rep = null, etapa = 0, escondidos = new Set();
+const pares = (a, k = 2) => { const o = []; for (let i = 0; i < a.length; i += k) o.push(a.slice(i, i + k)); return o; };
+
+async function dadosF1() {
+  if (f1) return f1;
+  f1 = JSON.parse(await ler("demo/f1.json"));
+  const p = f1.pista; p.L = pares(p.esquerda); p.R = pares(p.direita); p.n = p.L.length;
+  const todos = [...p.L, ...p.R], xs = todos.map((q) => q[0]), ys = todos.map((q) => q[1]);
+  p.caixa = [Math.min(...xs) - 12, Math.min(...ys) - 12, Math.max(...xs) + 12, Math.max(...ys) + 12];
+  return f1;
+}
+const volta = () => f1.voltas[cfg.volta] || Object.values(f1.voltas)[0];
+
+// Uma volta como (tempos, posições): a tua pelas amostras gravadas; a de uma AI pela velocidade em cada estação, como volta_ai.
+function trajeto(nome, v) {
+  if (nome === "Tu") { const a = pares(v.amostras, 4); return { nome, t: a.map((q) => q[3]), xy: a.map((q) => [q[0], q[1]]), tempo: v.tempo }; }
+  return deEtapa(nome, v.ais[nome].at(-1));
+}
+function deEtapa(nome, e) {
+  const xy = pares(e.xy), n = xy.length, t = [0];
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; t.push(t[i] + 2 * Math.hypot(xy[j][0] - xy[i][0], xy[j][1] - xy[i][1]) / (e.v[i] + e.v[j])); }
+  return { nome, t, xy: [...xy, xy[0]], tempo: e.tempo };
+}
+function posicao(c, T) {
+  const t = c.t; let a = 0, b = t.length - 1;
+  if (T >= t[b]) return [c.xy[b], c.xy[b - 1]];
+  while (b - a > 1) { const m = (a + b) >> 1; t[m] <= T ? a = m : b = m; }
+  const f = (T - t[a]) / (t[b] - t[a] || 1), p = c.xy[a], q = c.xy[b];
+  return [[p[0] + f * (q[0] - p[0]), p[1] + f * (q[1] - p[1])], p];
+}
+
+// Desenho: tudo em píxeis, com P(ponto em metros) -> píxeis (y para cima).
+function tela(cv, alturaMax) {
+  const p = f1.pista, [x0, y0, x1, y1] = p.caixa, dpr = devicePixelRatio || 1;
+  const larg = cv.parentElement.clientWidth, esc = Math.min(larg / (x1 - x0), (alturaMax || 1e9) / (y1 - y0));
+  cv.style.width = (x1 - x0) * esc + "px"; cv.style.height = (y1 - y0) * esc + "px";
+  cv.width = (x1 - x0) * esc * dpr; cv.height = (y1 - y0) * esc * dpr;
+  const x = cv.getContext("2d"); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { x, esc, P: (q) => [(q[0] - x0) * esc, (y1 - q[1]) * esc] };
+}
+function linha(g, pts, corL, larg, opc = {}) {
+  const { x, P } = g; x.beginPath(); pts.forEach((q, i) => { const [a, b] = P(q); i ? x.lineTo(a, b) : x.moveTo(a, b); });
+  if (opc.fechar) x.closePath();
+  x.strokeStyle = corL; x.lineWidth = larg; x.setLineDash(opc.traco || []); x.globalAlpha = opc.alfa ?? 1; x.lineJoin = "round"; x.stroke();
+  x.setLineDash([]); x.globalAlpha = 1;
+}
+function pista(g, numeros = true) {
+  const { x, P, esc } = g, p = f1.pista;
+  x.fillStyle = cor("--relva"); x.fillRect(0, 0, x.canvas.width, x.canvas.height);
+  x.beginPath();
+  for (const lado of [p.L, p.R]) { lado.forEach((q, i) => { const [a, b] = P(q); i ? x.lineTo(a, b) : x.moveTo(a, b); }); x.closePath(); }
+  x.fillStyle = cor("--asfalto"); x.fill("evenodd");
+  linha(g, p.L, "#ffffff", 1, { fechar: true, alfa: 0.7 }); linha(g, p.R, "#ffffff", 1, { fechar: true, alfa: 0.7 });
+  for (let i = 0; i < p.n; i++) { const a = p.barreira[i], b = p.barreira[(i + 1) % p.n]; if (a && b) linha(g, [a, b], "#C0262D", Math.max(2, 1.2 * esc)); }
+  const [s0, s1] = [P(p.L[0]), P(p.R[0])];
+  x.strokeStyle = "#fff"; x.lineWidth = Math.max(3, 2 * esc); x.setLineDash([4, 4]); x.beginPath(); x.moveTo(...s0); x.lineTo(...s1); x.stroke(); x.setLineDash([]);
+  if (numeros) p.curvas.forEach(([a, b], k) => rotulo(g, a, b, String(k + 1), cor("--navy"), "#fff"));
+}
+function rotulo(g, a, b, texto, fundo, frente) { // por dentro da curva (o lado sem barreira)
+  const { x, P } = g, p = f1.pista, n = p.n, m = (b >= a ? Math.round((a + b) / 2) : Math.round((a + b + n) / 2)) % n;
+  const bar = p.barreira[m], dl = bar ? Math.hypot(bar[0] - p.L[m][0], bar[1] - p.L[m][1]) : 0, dr = bar ? Math.hypot(bar[0] - p.R[m][0], bar[1] - p.R[m][1]) : 0;
+  const [dentro, fora] = dl > dr ? [p.L[m], p.R[m]] : [p.R[m], p.L[m]];
+  const [ax, ay] = P(dentro), [bx, by] = P(fora), d = Math.hypot(ax - bx, ay - by) || 1, cx = ax + (ax - bx) / d * 16, cy = ay + (ay - by) / d * 16;
+  x.font = "700 13px Barlow Condensed, sans-serif"; const w = Math.max(18, x.measureText(texto).width + 10);
+  x.fillStyle = fundo; x.fillRect(cx - w / 2, cy - 9, w, 18); x.fillStyle = frente; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(texto, cx, cy + 1);
+}
+function carro(g, c, T) {
+  const { x, P, esc } = g, [q, ant] = posicao(c, T), [a, b] = P(q), [a0, b0] = P(ant), ang = Math.atan2(b - b0, a - a0);
+  const comp = Math.max(12, 6 * esc), larg = Math.max(6, 2.6 * esc);
+  x.save(); x.translate(a, b); x.rotate(ang); x.fillStyle = COR_F1[c.nome]; x.strokeStyle = "#0F1B2D"; x.lineWidth = 1.5;
+  x.beginPath(); x.moveTo(comp / 2, 0); x.lineTo(-comp / 2, larg / 2); x.lineTo(-comp / 2, -larg / 2); x.closePath(); x.fill(); x.stroke(); x.restore();
+}
+const s2 = (t) => `${num(t, 2)} s`;
+
+function seletorVolta() {
+  const vs = Object.entries(f1.voltas);
+  return `<label>Volta <select id="sVolta">${vs.map(([k, v]) => `<option value="${k}" ${k === cfg.volta ? "selected" : ""}>${k.slice(6, 8)}/${k.slice(4, 6)} ${k.slice(9, 11)}:${k.slice(11, 13)} · ${s2(v.tempo)}</option>`).join("")}</select></label>`;
+}
+function seletorAI(id, valor, opcoes = QUEM.slice(1)) {
+  return `<label>${id === "sAI" ? "AI" : "Contra"} <select id="${id}">${opcoes.map((q) => `<option ${q === valor ? "selected" : ""}>${q}</option>`).join("")}</select></label>`;
+}
+async function situF1(extra = "") {
+  await dadosF1();
+  if (!f1.voltas[cfg.volta]) cfg.volta = Object.keys(f1.voltas).sort((a, b) => f1.voltas[a].tempo - f1.voltas[b].tempo)[0];
+  $("#situ").innerHTML = seletorVolta() + extra + `<p>${STEPS[S].texto || ""}</p>`;
+  $("#sVolta").onchange = (e) => { cfg.volta = e.target.value; irPara(S); };
+}
+const semDados = () => { $("#palco").innerHTML = `<p class="err">Faltam os dados da corrida: correr <code>python demo/exportar.py</code> e abrir pelo servidor local.</p>`; };
+
+// ---------- A corrida: repetição de todos os carros ----------
+async function iniciarCorrida() {
+  parar();
+  try { await situF1(); } catch (e) { semDados(); return; }
+  const v = volta(), carros = QUEM.map((q) => trajeto(q, v)), fim = Math.max(...carros.map((c) => c.tempo));
+  const ordem = [...carros].sort((a, b) => a.tempo - b.tempo);
+  rep = { carros, fim, T: 0, vel: +(cfg.velF1 || 1), ultimo: null };
+  $("#palco").innerHTML = `<h2>Repetição <span id="relT">0,00 s</span></h2>
+    <div class="figs"><canvas id="cvF1"></canvas></div>
+    <div class="quadro" id="quadro">${ordem.map((c, i) => `<button type="button" class="linhaq ${escondidos.has(c.nome) ? "off" : ""}" data-q="${c.nome}" style="--c:${COR_F1[c.nome]}">
+      <b>${i + 1}</b><i></i><strong>${c.nome}</strong><em>${SOBRE[c.nome]}</em><span>${s2(c.tempo)}</span><span>${i ? "+" + num(c.tempo - ordem[0].tempo, 2) : "—"}</span><span class="estado" data-e="${c.nome}"></span></button>`).join("")}</div>
+    <div class="controls"><button class="btn" type="button" id="bR">Recomeçar</button><button class="btn go" type="button" id="bP">Correr</button>
+      <select id="sVelF1" aria-label="Velocidade">${[["0.5", "0,5×"], ["1", "tempo real"], ["2", "2×"], ["4", "4×"]].map(([k, t]) => `<option value="${k}" ${k === String(rep.vel) ? "selected" : ""}>${t}</option>`).join("")}</select></div>`;
+  $("#quadro").querySelectorAll("button").forEach((b) => b.onclick = () => { const q = b.dataset.q; escondidos.has(q) ? escondidos.delete(q) : escondidos.add(q); b.classList.toggle("off"); quadroCorrida(); });
+  $("#bR").onclick = () => { parar(); rep.T = 0; quadroCorrida(); };
+  $("#bP").onclick = alternar;
+  $("#sVelF1").onchange = (e) => { rep.vel = +e.target.value; cfg.velF1 = e.target.value; };
+  $("#screenTitle").innerHTML = "Tempos <span>volta final de cada um</span>";
+  $("#screen").textContent = ordem.map((c, i) => `${i + 1}. ${c.nome.padEnd(4)} ${s2(c.tempo)}  ${SOBRE[c.nome]}`).join("\n");
+  mostrarCodigo(0);
+  quadroCorrida();
+}
+function quadroCorrida() {
+  const cv = $("#cvF1"); if (!cv) return;
+  const g = tela(cv, innerHeight * 0.58);
+  pista(g);
+  for (const c of rep.carros) if (!escondidos.has(c.nome)) linha(g, c.xy, COR_F1[c.nome], 1.5, { alfa: 0.35 });
+  for (const c of [...rep.carros].reverse()) if (!escondidos.has(c.nome)) carro(g, c, rep.T);
+  $("#relT").textContent = `${num(Math.min(rep.T, rep.fim), 2)} s`;
+  document.querySelectorAll(".estado").forEach((el) => { const c = rep.carros.find((k) => k.nome === el.dataset.e); el.textContent = rep.T >= c.tempo ? "chegou" : ""; });
+}
+function animarCorrida(agora) {
+  if (rep.ultimo !== null) rep.T += (agora - rep.ultimo) / 1000 * rep.vel;
+  rep.ultimo = agora;
+  if (rep.T >= rep.fim) { rep.T = rep.fim; quadroCorrida(); parar(); return; }
+  quadroCorrida(); raf = requestAnimationFrame(animarCorrida);
+}
+
+// ---------- Como melhoram: etapa a etapa de uma AI ----------
+async function iniciarMelhoria() {
+  parar();
+  try { await situF1(seletorAI("sAI", cfg.ai)); } catch (e) { semDados(); return; }
+  $("#sAI").onchange = (e) => { cfg.ai = e.target.value; etapa = 0; iniciarMelhoria(); };
+  $("#palco").innerHTML = `<h2 id="tEtapa">Etapa</h2><div class="figs"><canvas id="cvF1"></canvas><canvas id="cvT" class="grafico"></canvas><p class="desc" id="dEtapa"></p></div>
+    <div class="controls"><button class="btn" type="button" id="b0">Primeira</button><button class="btn" type="button" id="bA">Anterior</button>
+      <button class="btn go" type="button" id="bS">Seguinte</button><button class="btn" type="button" id="bP">Correr</button><button class="btn" type="button" id="bZ">Final</button></div>`;
+  const n = volta().ais[cfg.ai].length;
+  $("#b0").onclick = () => { parar(); etapa = 0; quadroMelhoria(); }; $("#bZ").onclick = () => { parar(); etapa = n - 1; quadroMelhoria(); };
+  $("#bA").onclick = () => { parar(); etapa = Math.max(0, etapa - 1); quadroMelhoria(); }; $("#bS").onclick = () => { etapa = Math.min(n - 1, etapa + 1); quadroMelhoria(); };
+  $("#bP").onclick = alternar;
+  $("#screenTitle").innerHTML = "Etapas <span>tempo de cada uma</span>";
+  mostrarCodigo({ "AI": 0, "AI 4": 0, "AI 3": 1, "AI 2": 2 }[cfg.ai]);
+  etapa = Math.min(etapa, n - 1); quadroMelhoria();
+}
+function quadroMelhoria() {
+  const v = volta(), lista = v.ais[cfg.ai], e = lista[etapa], corAI = COR_F1[cfg.ai];
+  const g = tela($("#cvF1"), innerHeight * 0.48);
+  pista(g);
+  linha(g, pares(v.amostras, 4), COR_F1.Tu, 2, { alfa: 0.45 });
+  if (etapa) linha(g, pares(lista[etapa - 1].xy), "#ffffff", 2, { traco: [5, 4], alfa: 0.8, fechar: true });
+  linha(g, pares(e.xy), corAI, 3, { fechar: true });
+  const ant = etapa ? lista[etapa - 1].tempo : null;
+  $("#tEtapa").innerHTML = `${esc(cfg.ai)}: etapa ${etapa + 1} de ${lista.length} <span>a laranja a tua volta (${s2(v.tempo)}), a tracejado a etapa anterior</span>`;
+  $("#dEtapa").innerHTML = `<b style="color:${corAI}">${s2(e.tempo)}</b>${ant !== null ? ` <span class="${e.tempo < ant ? "ganho" : "perda"}">${e.tempo < ant ? "−" : "+"}${num(Math.abs(ant - e.tempo), 2)} s</span>` : ""} · ${esc(e.descricao)}`;
+  grafico($("#cvT"), lista.map((k) => k.tempo), etapa, corAI, v.tempo);
+  $("#screen").textContent = lista.map((k, i) => `${i === etapa ? "▶" : " "} ${String(i + 1).padStart(2)}  ${s2(k.tempo).padStart(8)}  ${k.descricao}`).join("\n");
+  if (etapa === lista.length - 1) parar();
+}
+function grafico(cv, tempos, atual, corL, referencia) { // tempo de cada etapa, com a tua volta a tracejado
+  const dpr = devicePixelRatio || 1, W = cv.parentElement.clientWidth, H = 120; cv.style.width = W + "px"; cv.style.height = H + "px";
+  cv.width = W * dpr; cv.height = H * dpr; const x = cv.getContext("2d"); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const lo = Math.min(...tempos, referencia) - 0.5, hi = Math.max(...tempos, referencia) + 0.5, m = 44;
+  const X = (i) => m + (tempos.length > 1 ? i / (tempos.length - 1) : 0.5) * (W - m - 12), Y = (t) => 10 + (t - lo) / (hi - lo) * (H - 30);
+  x.font = "12px JetBrains Mono, monospace"; x.fillStyle = cor("--muted"); x.textAlign = "right"; x.textBaseline = "middle";
+  for (const t of [Math.ceil(lo), Math.floor(hi)]) { x.fillText(String(t), m - 6, Y(t)); }
+  x.strokeStyle = COR_F1.Tu; x.setLineDash([5, 4]); x.beginPath(); x.moveTo(m, Y(referencia)); x.lineTo(W - 12, Y(referencia)); x.stroke(); x.setLineDash([]);
+  x.strokeStyle = corL; x.lineWidth = 2; x.beginPath(); tempos.forEach((t, i) => i ? x.lineTo(X(i), Y(t)) : x.moveTo(X(i), Y(t))); x.stroke();
+  tempos.forEach((t, i) => { x.fillStyle = i === atual ? cor("--accent") : corL; x.beginPath(); x.arc(X(i), Y(t), i === atual ? 6 : 3.5, 0, 7); x.fill(); });
+  x.fillStyle = cor("--muted"); x.textAlign = "center"; x.fillText("etapa →   (mais acima = mais rápido)", W / 2, H - 8);
+}
+
+// ---------- Onde perdi: a tua volta contra a de uma AI, estação a estação ----------
+async function iniciarPerdas() {
+  parar();
+  try { await situF1(seletorAI("sContra", cfg.contra)); } catch (e) { semDados(); return; }
+  $("#sContra").onchange = (e) => { cfg.contra = e.target.value; iniciarPerdas(); };
+  $("#palco").innerHTML = `<h2>Onde se perde tempo <span>contra a ${esc(cfg.contra)}</span></h2><div class="figs"><canvas id="cvF1"></canvas></div><div class="quadro" id="quadro"></div>`;
+  $("#screenTitle").innerHTML = "Perda por curva <span>da entrada à saída</span>";
+  mostrarCodigo(0);
+  quadroPerdas();
+}
+function quadroPerdas() {
+  const v = volta(), p = f1.pista, n = p.n, ai = deEtapa(cfg.contra, v.ais[cfg.contra].at(-1)), tu = v.tempos;
+  const delta = tu.map((t, i) => t === null ? null : t - ai.t[i]), D = v.tempo - ai.tempo;
+  const g = tela($("#cvF1"), innerHeight * 0.58);
+  pista(g, false);
+  const meio = p.L.map((q, i) => [(q[0] + p.R[i][0]) / 2, (q[1] + p.R[i][1]) / 2]);
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n, a = delta[i], b = j ? delta[j] : D;
+    if (a === null || b === null) continue;
+    const r = Math.max(-1, Math.min(1, (b - a) / 0.08));
+    linha(g, [meio[i], meio[j]], r > 0 ? `rgba(220,38,38,${0.25 + 0.75 * r})` : `rgba(22,163,74,${0.25 - 0.75 * r})`, Math.max(5, 7 * g.esc));
+  }
+  const perdas = p.curvas.map(([a, b], k) => {
+    const i = (a - 4 + n) % n, j = (b + 4) % n;
+    const perda = delta[i] === null || delta[j] === null ? null : delta[j] - delta[i] + (j < i ? D : 0);
+    return { k: k + 1, a, b, perda };
+  });
+  perdas.forEach((c) => rotulo(g, c.a, c.b, c.perda === null ? `${c.k}: corte` : `${c.k}: ${c.perda >= 0 ? "+" : "−"}${num(Math.abs(c.perda), 1)}`, c.perda === null ? "#4E5D70" : c.perda > 0.05 ? "#B91C1C" : c.perda < -0.05 ? "#15803D" : "#4E5D70", "#fff"));
+  const piores = perdas.filter((c) => c.perda !== null).sort((a, b) => b.perda - a.perda);
+  $("#quadro").innerHTML = `<div class="linhaq resumo"><strong>Total</strong><em>${s2(v.tempo)} contra ${s2(ai.tempo)}</em><span>${D >= 0 ? "+" : "−"}${num(Math.abs(D), 2)} s</span></div>` +
+    piores.slice(0, 3).map((c, i) => `<div class="linhaq" style="--c:#B91C1C"><b>${i + 1}</b><i></i><strong>Curva ${c.k}</strong><em>maior perda</em><span>+${num(c.perda, 2)} s</span></div>`).join("");
+  $("#screen").textContent = perdas.map((c) => `curva ${c.k}: ${c.perda === null ? "cortada pela relva" : (c.perda >= 0 ? "+" : "") + num(c.perda, 2) + " s"}`).join("\n");
+}
+
+function irPara(i) {
+  S = Math.max(0, Math.min(STEPS.length - 1, i)); fig = 0; tab = 0;
+  history.replaceState(null, "", "#" + STEPS[S].id);
+  const st = STEPS[S]; if (st.cen) cfg.cen = st.cen;
+  cabecalho();
+  ({ grelha: iniciarGrelha, figuras: iniciarFiguras, corrida: iniciarCorrida, melhoria: iniciarMelhoria, perdas: iniciarPerdas })[st.tipo]();
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.target.closest("select, input")) return;
+  if (e.key === "ArrowRight") irPara(S + 1);
+  else if (e.key === "ArrowLeft") irPara(S - 1);
+  else if (e.key === " " && $("#bP")) { e.preventDefault(); alternar(); }
+  else if (e.key.toLowerCase() === "s" && $("#bS")) $("#bS").click();
+  else if (e.key.toLowerCase() === "r" && STEPS[S].tipo === "grelha") iniciarGrelha();
+  else if (e.key.toLowerCase() === "d") detalhes(!document.body.classList.contains("detalhes"));
+});
+function detalhes(on) {
+  document.body.classList.toggle("detalhes", on); $("#bDet").setAttribute("aria-pressed", String(on));
+  try { localStorage.setItem("t2-det", on ? "1" : ""); } catch (e) {}
+  redesenhar();
+}
+$("#bDet").onclick = () => detalhes(!document.body.classList.contains("detalhes"));
+try { detalhes(localStorage.getItem("t2-det") === "1"); } catch (e) { detalhes(false); }
+let redim; addEventListener("resize", () => { clearTimeout(redim); redim = setTimeout(redesenhar, 100); });
+function redesenhar() {
+  const t = STEPS[S].tipo;
+  if (t === "grelha" && cen) desenhar(); else if (t === "corrida" && rep) quadroCorrida(); else if (t === "melhoria" && f1) quadroMelhoria(); else if (t === "perdas" && f1) quadroPerdas();
+}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", redesenhar);
+
+let t0 = Date.now();
+$("#relogio").onclick = () => { t0 = Date.now(); };
+setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); $("#relogio").textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; }, 1000);
+
+const inicial = STEPS.findIndex((s) => s.id === location.hash.slice(1));
+irPara(inicial < 0 ? 0 : inicial);
+</script>
+</body>
+</html>

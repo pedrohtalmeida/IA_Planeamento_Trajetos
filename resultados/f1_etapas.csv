@@ -1,0 +1,49 @@
+circuito,etapa,tempo (s),ganho (s)
+Spielberg,volta conduzida,29.176,
+Spielberg,"AI, etapa 1: pedais",30.379113763911075,-1.2031137639110767
+Spielberg,"AI, etapa 2: traçado com A*, corredor de ±4,0 m",30.31224226707765,0.06687149683342497
+Spielberg,"AI, etapa 3: traçado com A*, corredor de ±2,0 m",28.07147663588801,2.240765631189639
+Spielberg,"AI, etapa 4: traçado com A*, corredor de ±1,0 m",26.663929175543622,1.4075474603443894
+Spielberg,"AI, etapa 5: traçado com A*, corredor de ±0,5 m",26.20710718526992,0.45682199027370274
+Spielberg,"AI, etapa 6: traçado com A*, corredor de ±0,5 m",25.836877107003186,0.37023007826673293
+Spielberg,"AI, etapa 7: traçado com A*, corredor de ±0,5 m",25.36275481870833,0.4741222882948577
+Spielberg,"AI, etapa 8: traçado com A*, corredor de ±0,5 m",24.87177931807891,0.49097550062941764
+Spielberg,"AI, etapa 9: traçado com A*, corredor de ±0,5 m",24.853793518730527,0.01798579934838429
+Spielberg,"AI 2, etapa 1: ronda 1 (folga 1,1), volta 1, corredores de ±8 a ±0,5 m com as travagens da volta anterior",23.957476978888952,0.8963165398415747
+Spielberg,"AI 2, etapa 2: ronda 1 (folga 1,1), volta 2, corredores de ±8 a ±0,5 m com as travagens da volta anterior",23.812553752386805,0.14492322650214717
+Spielberg,"AI 3, etapa 1: volta 1, descobre a pista",31.67567051850626,-2.49967051850626
+Spielberg,"AI 3, etapa 2: volta 2, corredores de ±8 a ±0,5 m com as travagens da volta anterior",25.46229986865322,6.21337064985304
+Spielberg,"AI 3, etapa 3: volta 3, corredores de ±8 a ±0,5 m com as travagens da volta anterior",24.804040099194157,0.6582597694590611
+Spielberg,"AI 3, etapa 4: volta 4, corredores de ±8 a ±0,5 m com as travagens da volta anterior",24.23062385312139,0.5734162460727674
+Spielberg,"AI 3, etapa 5: volta 5, corredores de ±8 a ±0,5 m com as travagens da volta anterior",24.015012270203332,0.21561158291805782
+Spielberg,"AI 4, etapa 1: pedais",30.379113763911075,-1.2031137639110767
+Spielberg,"AI 4, etapa 2: traçado com A*, corredor de ±4,0 m",30.31224226707765,0.06687149683342497
+Spielberg,"AI 4, etapa 3: traçado com A*, corredor de ±2,0 m",28.07147663588801,2.240765631189639
+Spielberg,"AI 4, etapa 4: traçado com A*, corredor de ±1,0 m",26.663929175543622,1.4075474603443894
+Spielberg,"AI 4, etapa 5: traçado com A*, corredor de ±0,5 m",26.20710718526992,0.45682199027370274
+Spielberg,"AI 4, etapa 6: traçado com A*, corredor de ±0,5 m",25.836877107003186,0.37023007826673293
+Spielberg,"AI 4, etapa 7: traçado com A*, corredor de ±0,5 m",25.36275481870833,0.4741222882948577
+Spielberg,"AI 4, etapa 8: traçado com A*, corredor de ±0,5 m",24.87177931807891,0.49097550062941764
+Spielberg,"AI 4, etapa 9: traçado com A*, corredor de ±0,5 m",24.59704890559297,0.27473041248594043
+Norisring,volta conduzida,54.39106372372498,
+Norisring,"AI, etapa 1: pedais",42.813468154507355,11.577595569217628
+Norisring,"AI, etapa 2: traçado com A*, corredor de ±2,0 m",42.56547445250781,0.2479937019995475
+Norisring,"AI, etapa 3: traçado com A*, corredor de ±1,0 m",40.41921340692844,2.146261045579365
+Norisring,"AI, etapa 4: traçado com A*, corredor de ±0,5 m",39.06127169504513,1.3579417118833135
+Norisring,"AI, etapa 5: traçado com A*, corredor de ±0,5 m",39.0533751382865,0.00789655675863088
+Norisring,"AI, etapa 6: traçado com A*, corredor de ±0,5 m",38.763374623275936,0.29000051501056134
+Norisring,"AI, etapa 7: traçado com A*, corredor de ±0,5 m",38.560738950448666,0.20263567282727024
+Norisring,"AI, etapa 8: traçado com A*, corredor de ±0,5 m",38.45959306626531,0.10114588418335302
+Norisring,"AI 2, etapa 1: ronda 1 (folga 1,1), volta 1, corredores de ±8 a ±0,5 m com as travagens da volta anterior",37.75908597272422,0.7005070935410913
+Norisring,"AI 3, etapa 1: volta 1, descobre a pista",46.93816641085334,7.452897312871642
+Norisring,"AI 3, etapa 2: volta 2, corredores de ±8 a ±0,5 m com as travagens da volta anterior",39.12763317469248,7.810533236160865
+Norisring,"AI 3, etapa 3: volta 3, corredores de ±8 a ±0,5 m com as travagens da volta anterior",38.82310519197667,0.30452798271580406
+Norisring,"AI 3, etapa 4: volta 4, corredores de ±8 a ±0,5 m com as travagens da volta anterior",38.45831922991094,0.36478596206573144
+Norisring,"AI 4, etapa 1: pedais",42.813468154507355,11.577595569217628
+Norisring,"AI 4, etapa 2: traçado com A*, corredor de ±2,0 m",42.5608880454203,0.25258010908705586
+Norisring,"AI 4, etapa 3: traçado com A*, corredor de ±1,0 m",40.41416370355952,2.146724341860782
+Norisring,"AI 4, etapa 4: traçado com A*, corredor de ±0,5 m",39.04707126660595,1.3670924369535697
+Norisring,"AI 4, etapa 5: traçado com A*, corredor de ±0,5 m",38.987823933789386,0.05924733281656103
+Norisring,"AI 4, etapa 6: traçado com A*, corredor de ±0,5 m",38.55883759240666,0.42898634138272485
+Norisring,"AI 4, etapa 7: traçado com A*, corredor de ±0,5 m",38.50130249692746,0.05753509547920288
+Norisring,"AI 4, etapa 8: traçado com A*, corredor de ±0,5 m",38.36889559505952,0.13240690186793813

@@ -1,0 +1,7 @@
+cenário,etapa,custo,troços até
+circuito_grupo,corrida conduzida (circuito_grupo_20261120_162901.txt),51,
+circuito_grupo,"etapa 1: 2 correções, elimina 2 voltas para trás, 6 passos a menos",45,4.0
+circuito_grupo,"etapa 2: 1 correção, 8 passos a menos",37,64.0
+pista_grupo,corrida conduzida (pista_grupo_20261120_163211.txt),42,
+pista_grupo,"etapa 1: 1 correção, evita 1 célula de terreno caro",39,4.0
+pista_grupo,"etapa 2: 1 correção, 2 passos a menos",37,64.0

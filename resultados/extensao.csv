@@ -1,0 +1,4 @@
+pista,origem,etapa,janela,o que corrige,custo antes,custo depois,falta ao ótimo %
+pista,gravada (pista_20261108_001947.txt),1,4,"5 correções, elimina 1 volta para trás, evita 2 células de terreno caro, 8 passos a menos",73,49,0.0
+monza,simulada,1,4,"112 correções, elimina 26 voltas para trás, evita 223 células de terreno caro",1143,263,0.7662835249042146
+monza,simulada,2,16,"1 correção, 2 passos a menos",263,261,0.0

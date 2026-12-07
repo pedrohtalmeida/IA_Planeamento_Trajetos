@@ -1,0 +1,11 @@
+cenário,direções,heurística,Dijkstra,A* FIFO,A* maior g
+labirinto,4,Manhattan,1176,867,836
+labirinto,8,Euclidiana,1176,962,960
+aberto,4,Manhattan,13671,12854,507
+aberto,8,Euclidiana,13671,3555,3554
+terrenos,4,Manhattan,5868,4606,4505
+terrenos,8,Euclidiana,5738,3919,3919
+pista,4,Manhattan,305,244,204
+pista,8,Euclidiana,305,250,247
+monza,4,Manhattan,1333,1266,1247
+monza,8,Euclidiana,1331,1261,1253
